@@ -5,13 +5,13 @@ const BLOCK = /^(p|h[1-6]|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|blockquote|h
 /* ---------- tabs ---------- */
 document.querySelectorAll('[data-in]').forEach((b) => b.onclick = () => {
   document.querySelectorAll('[data-in]').forEach((x) => x.setAttribute('aria-selected', x === b));
-  ['file', 'paste'].forEach((k) => $('#in-' + k).classList.toggle('hide', k !== b.dataset.in));
+  ['file', 'paste'].forEach((k) => $('#in-' + k).hidden = k !== b.dataset.in);
   msg('');
 });
 document.querySelectorAll('[data-out]').forEach((b) => b.onclick = () => {
   document.querySelectorAll('[data-out]').forEach((x) => x.setAttribute('aria-selected', x === b));
-  $('#out').classList.toggle('hide', b.dataset.out !== 'code');
-  $('#preview').classList.toggle('hide', b.dataset.out !== 'preview');
+  $('#out').hidden = b.dataset.out !== 'code';
+  $('#preview').hidden = b.dataset.out !== 'preview';
 });
 
 /* ---------- output ---------- */
@@ -29,10 +29,18 @@ function show(html) {
   const raw = prettyPrint(removeLegend(html));
   const pretty = raw.replace(/\[\[IMAGE\]\]/g, '<image>');
   $('#out').value = pretty;
-  $('#preview').srcdoc = '<meta charset="utf-8"><body style="font:16px/1.6 Georgia,serif;max-width:680px;margin:20px auto;padding:0 16px;color:#222">' + raw.replace(/\[\[IMAGE\]\]/g, '&lt;image&gt;');
-  $('#copy').disabled = !pretty;
-  msg(pretty ? 'Done. Copy the HTML on the right.' : 'No content found.', !pretty);
+  $('#preview').srcdoc = '<meta charset="utf-8"><body style="font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:20px auto;padding:0 16px;color:#0b0503">' + raw.replace(/\[\[IMAGE\]\]/g, '&lt;image&gt;');
+  if (!pretty) return msg('No content found in that document.', true);
+  $('#copy').disabled = false;
+  msg('');
+  setScreen('out');
 }
+function setScreen(name) {
+  $('#screen-in').hidden = name !== 'in';
+  $('#screen-out').hidden = name !== 'out';
+  window.scrollTo(0, 0);
+}
+$('#again').onclick = () => { setScreen('in'); msg(''); $('#file').value = ''; };
 $('#copy').onclick = async () => {
   await navigator.clipboard.writeText($('#out').value);
   $('#copy').textContent = 'Copied';
@@ -51,7 +59,7 @@ $('#file').onchange = (e) => upload(e.target.files[0]);
 async function upload(file) {
   if (!file) return;
   if (!/\.docx$/i.test(file.name)) return msg('Please choose a .docx file. In Google Docs: File → Download → Microsoft Word.', true);
-  msg('Converting ' + file.name + '…');
+  msg('Reading ' + file.name + '…');
   try {
     const { value } = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
     show(value.replace(/<img[^>]*>/g, '[[IMAGE]]'));
